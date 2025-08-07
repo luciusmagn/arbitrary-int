@@ -13,6 +13,9 @@ use error::BigIntError;
 pub mod digits;
 use digits::Digits;
 
+mod conversions;
+mod format;
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum Sign {
     Negative,
@@ -38,83 +41,6 @@ impl Default for BigInt {
 impl FromStr for BigInt {
     type Err = BigIntError;
     fn from_str(_s: &str) -> Result<Self, Self::Err> {
-        todo!()
-    }
-}
-
-macro_rules! impl_from_int {
-    ($($t:ty),*) => {
-        $(impl From<$t> for BigInt {
-            fn from(val: $t) -> Self {
-                if val == 0 {
-                    Self::new()
-                } else if val > 0 {
-                    Self {
-                        sign: Sign::Positive,
-                        chunks: vec![val as u128]
-                    }
-                } else {
-                    Self {
-                        sign: Sign::Negative,
-                        chunks: vec![(-val) as u128]
-                    }
-                }
-            }
-        })*
-    };
-}
-
-macro_rules! impl_from_uint {
-    ($($t:ty),*) => {
-        $(impl From<$t> for BigInt {
-            fn from(val: $t) -> Self {
-                if val == 0 {
-                    Self::new()
-                } else {
-                    Self {
-                        sign: Sign::Positive,
-                        chunks: vec![val as u128]
-                    }
-                }
-            }
-        })*
-    };
-}
-
-impl_from_int!(i8, i16, i32, i64, i128);
-impl_from_uint!(u8, u16, u32, u64, u128);
-
-macro_rules! impl_try_into_int {
-    ($($t:ty),*) => {
-        $(impl TryInto<$t> for BigInt {
-            type Error = BigIntError;
-            fn try_into(self) -> Result<$t, Self::Error> { todo!() }
-        })*
-    };
-}
-
-impl_try_into_int!(i8, i16, i32, i64, i128, u8, u16, u32, u64, u128);
-
-impl Display for BigInt {
-    fn fmt(&self, _f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
-    }
-}
-
-impl Binary for BigInt {
-    fn fmt(&self, _f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
-    }
-}
-
-impl UpperHex for BigInt {
-    fn fmt(&self, _f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        todo!()
-    }
-}
-
-impl LowerHex for BigInt {
-    fn fmt(&self, _f: &mut fmt::Formatter<'_>) -> fmt::Result {
         todo!()
     }
 }
