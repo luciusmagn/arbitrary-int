@@ -10,6 +10,9 @@ use std::str::FromStr;
 pub mod error;
 use error::BigIntError;
 
+pub mod digits;
+use digits::Digits;
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum Sign {
     Negative,
@@ -19,8 +22,8 @@ pub enum Sign {
 
 #[derive(Clone, Eq, Debug)]
 pub struct BigInt {
-    sign: Sign,
-    chunks: Vec<u128>,
+    pub sign: Sign,
+    pub chunks: Vec<u128>,
 }
 
 impl Default for BigInt {
@@ -235,6 +238,10 @@ impl_bit_ops!(
 impl BigInt {
     pub fn new() -> BigInt {
         Self::default()
+    }
+
+    pub fn digits(&self, radix: u32) -> Digits {
+        Digits::new(self, radix)
     }
 
     pub fn to_words(&self) -> String {
