@@ -142,6 +142,7 @@ impl<T: Into<BigInt>> Shr<T> for BigInt {
     }
 }
 
+#[macro_export]
 macro_rules! impl_assign_op {
     ($(($assign_trait:ident, $assign_method:ident, $op_trait:ident),)*) => {
         $(
@@ -154,7 +155,7 @@ macro_rules! impl_assign_op {
     };
 }
 
-impl_assign_op!(
+impl_assign_op! {
     (AddAssign, add_assign, add),
     (SubAssign, sub_assign, sub),
     (MulAssign, mul_assign, mul),
@@ -162,7 +163,7 @@ impl_assign_op!(
     (RemAssign, rem_assign, rem),
     (ShlAssign, shl_assign, shl),
     (ShrAssign, shr_assign, shr),
-);
+}
 
 impl BigInt {
     fn add_abs(&self, other: &BigInt) -> BigInt {
