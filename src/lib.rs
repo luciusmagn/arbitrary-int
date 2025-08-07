@@ -13,6 +13,7 @@ use error::BigIntError;
 pub mod digits;
 use digits::Digits;
 
+mod arithmetic;
 mod comparisons;
 mod conversions;
 mod format;
