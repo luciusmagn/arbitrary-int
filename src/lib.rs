@@ -13,17 +13,18 @@ use error::BigIntError;
 pub mod digits;
 use digits::Digits;
 
+mod comparisons;
 mod conversions;
 mod format;
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Sign {
     Negative,
     Zero,
     Positive,
 }
 
-#[derive(Clone, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct BigInt {
     pub sign: Sign,
     pub chunks: Vec<u128>,
@@ -45,109 +46,17 @@ impl FromStr for BigInt {
     }
 }
 
-impl PartialEq for BigInt {
-    fn eq(&self, _other: &BigInt) -> bool {
-        todo!()
-    }
-}
-
-macro_rules! impl_partial_eq_int {
-    ($($t:ty),*) => {
-        $(impl PartialEq<$t> for BigInt {
-            fn eq(&self, _other: &$t) -> bool { todo!() }
-        })*
-    };
-}
-
-impl_partial_eq_int!(i8, i16, i32, i64, i128, u8, u16, u32, u64, u128);
-
 impl Neg for BigInt {
     type Output = Self;
-    fn neg(self) -> Self::Output {
-        todo!()
+    fn neg(mut self) -> Self::Output {
+        match self.sign {
+            Sign::Positive => self.sign = Sign::Negative,
+            Sign::Negative => self.sign = Sign::Positive,
+            Sign::Zero => {} // -0 = 0
+        }
+        self
     }
 }
-
-impl PartialOrd for BigInt {
-    fn partial_cmp(&self, _other: &Self) -> Option<Ordering> {
-        todo!()
-    }
-}
-
-macro_rules! impl_partial_ord_int {
-    ($($t:ty),*) => {
-        $(impl PartialOrd<$t> for BigInt {
-            fn partial_cmp(&self, _other: &$t) -> Option<Ordering> { todo!() }
-        })*
-    };
-}
-
-impl_partial_ord_int!(i8, i16, i32, i64, i128, u8, u16, u32, u64, u128);
-
-macro_rules! impl_arith_ops {
-    ($($trait:ident, $method:ident, $assign_trait:ident, $assign_method:ident),*) => {
-        $(
-            impl<T: Into<BigInt>> $trait<T> for BigInt {
-                type Output = Self;
-                fn $method(self, _rhs: T) -> Self::Output { todo!() }
-            }
-
-            impl<T: Into<BigInt>> $assign_trait<T> for BigInt {
-                fn $assign_method(&mut self, _rhs: T) { todo!() }
-            }
-        )*
-    };
-}
-
-impl_arith_ops!(
-    Add, add, AddAssign, add_assign, Sub, sub, SubAssign, sub_assign, Mul, mul, MulAssign,
-    mul_assign, Div, div, DivAssign, div_assign, Rem, rem, RemAssign, rem_assign
-);
-
-impl<T: Into<BigInt>> Pow<T> for BigInt {
-    type Output = Self;
-    fn pow(self, _rhs: T) -> Self::Output {
-        todo!()
-    }
-}
-
-macro_rules! impl_bit_ops {
-    ($($trait:ident, $method:ident, $assign_trait:ident, $assign_method:ident),*) => {
-        $(
-            impl<T: Into<BigInt>> $trait<T> for BigInt {
-                type Output = Self;
-                fn $method(self, _rhs: T) -> Self::Output { todo!() }
-            }
-
-            impl<T: Into<BigInt>> $assign_trait<T> for BigInt {
-                fn $assign_method(&mut self, _rhs: T) { todo!() }
-            }
-        )*
-    };
-}
-
-impl_bit_ops!(
-    BitAnd,
-    bitand,
-    BitAndAssign,
-    bitand_assign,
-    BitOr,
-    bitor,
-    BitOrAssign,
-    bitor_assign,
-    BitXor,
-    bitxor,
-    BitXorAssign,
-    bitxor_assign,
-    Shl,
-    shl,
-    ShlAssign,
-    shl_assign,
-    Shr,
-    shr,
-    ShrAssign,
-    shr_assign
-);
 
 impl BigInt {
     pub fn new() -> BigInt {
@@ -160,5 +69,101 @@ impl BigInt {
 
     pub fn to_words(&self) -> String {
         todo!()
+    }
+
+    pub fn bits(&self) -> usize {
+        match self.sign {
+            Sign::Zero => 0,
+            _ => {
+                let last_chunk = self.chunks.last().unwrap();
+                (self.chunks.len() - 1) * 128 + (128 - last_chunk.leading_zeros() as usize)
+            }
+        }
+    }
+
+    pub fn abs(&self) -> BigInt {
+        let mut result = self.clone();
+        if result.sign == Sign::Negative {
+            result.sign = Sign::Positive;
+        }
+        result
+    }
+
+    pub fn set_bit(&mut self, bit_pos: usize) {
+        let chunk_idx = bit_pos / 128;
+        let bit_in_chunk = bit_pos % 128;
+
+        while self.chunks.len() <= chunk_idx {
+            self.chunks.push(0);
+        }
+
+        self.chunks[chunk_idx] |= 1u128 << bit_in_chunk;
+
+        if self.sign == Sign::Zero {
+            self.sign = Sign::Positive;
+        }
+    }
+
+    pub fn unset_bit(&mut self, bit_pos: usize) {
+        let chunk_idx = bit_pos / 128;
+        let bit_in_chunk = bit_pos % 128;
+
+        if chunk_idx < self.chunks.len() {
+            self.chunks[chunk_idx] &= !(1u128 << bit_in_chunk);
+            self.normalize();
+        }
+    }
+
+    fn normalize(&mut self) {
+        while let Some(&0) = self.chunks.last() {
+            self.chunks.pop();
+        }
+        if self.chunks.is_empty() {
+            self.sign = Sign::Zero;
+        }
+    }
+
+    fn format_in_radix<F>(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+        radix: u32,
+        format_digit: F,
+    ) -> fmt::Result
+    where
+        F: Fn(u8, &mut String) -> fmt::Result,
+    {
+        // here we make a sacrifice:
+        // in return for making alignment easy, we prebuild a String
+        use std::fmt::Write;
+        let mut output = String::new();
+
+        if self.sign == Sign::Zero {
+            write!(output, "0")?;
+        } else {
+            if self.sign == Sign::Negative {
+                output.push('-');
+            }
+            let digits: Vec<u8> = self.digits(radix).collect();
+            for &digit in digits.iter().rev() {
+                format_digit(digit, &mut output)?;
+            }
+        }
+
+        f.pad(&output)
+    }
+
+    fn abs_cmp(&self, other: &Self) -> Option<Ordering> {
+        match self.chunks.len().cmp(&other.chunks.len()) {
+            Ordering::Equal => {
+                for (a, b) in self.chunks.iter().rev().zip(other.chunks.iter().rev()) {
+                    match a.cmp(b) {
+                        Ordering::Equal => continue,
+                        ord => return Some(ord),
+                    }
+                }
+                Some(Ordering::Equal)
+            }
+            ord => Some(ord),
+        }
     }
 }
