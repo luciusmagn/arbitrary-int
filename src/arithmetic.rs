@@ -296,6 +296,7 @@ impl BigInt {
             Sign::Negative
         };
         remainder.sign = self.sign;
+        remainder.normalize();
 
         (quotient, remainder)
     }

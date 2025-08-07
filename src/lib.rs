@@ -1,6 +1,5 @@
 #![allow(unused_imports)]
 
-use num_traits::{Pow, ToPrimitive, Zero};
 use std::cmp::Ordering;
 use std::error::Error;
 use std::fmt::{self, Alignment, Binary, Display, LowerHex, UpperHex};
@@ -18,6 +17,9 @@ mod bitwise;
 mod comparisons;
 mod conversions;
 mod format;
+
+#[cfg(test)]
+mod tests;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Sign {
@@ -43,8 +45,34 @@ impl Default for BigInt {
 
 impl FromStr for BigInt {
     type Err = BigIntError;
-    fn from_str(_s: &str) -> Result<Self, Self::Err> {
-        todo!()
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        if s.is_empty() {
+            return Err(BigIntError::ParseError("empty string".to_string()));
+        }
+
+        let (sign, digits) = if let Some(stripped) = s.strip_prefix('-') {
+            (Sign::Negative, stripped)
+        } else if let Some(stripped) = s.strip_prefix('+') {
+            (Sign::Positive, stripped)
+        } else {
+            (Sign::Positive, s)
+        };
+
+        let mut result = digits.chars().try_fold(BigInt::new(), |mut acc, c| {
+            c.to_digit(10)
+                .ok_or_else(|| BigIntError::ParseError(format!("invalid digit: {c}")))
+                .map(|digit| {
+                    acc = acc * 10 + digit as u8;
+                    acc
+                })
+        })?;
+
+        if result.sign != Sign::Zero {
+            result.sign = sign;
+        }
+
+        Ok(result)
     }
 }
 
@@ -93,7 +121,7 @@ impl BigInt {
             .collect::<Vec<_>>()
             .join(" ");
 
-        format!("{}{}", prefix, digits)
+        format!("{prefix}{digits}")
     }
 
     pub fn bits(&self) -> usize {
@@ -145,6 +173,9 @@ impl BigInt {
         }
         if self.chunks.is_empty() {
             self.sign = Sign::Zero;
+            self.chunks.clear();
+        } else if self.sign == Sign::Zero {
+            self.sign = Sign::Positive;
         }
     }
 
@@ -160,21 +191,22 @@ impl BigInt {
         // here we make a sacrifice:
         // in return for making alignment easy, we prebuild a String
         use std::fmt::Write;
-        let mut output = String::new();
 
         if self.sign == Sign::Zero {
-            write!(output, "0")?;
+            f.pad_integral(true, "", "0")
         } else {
-            if self.sign == Sign::Negative {
-                output.push('-');
-            }
+            let mut output = String::new();
             let digits: Vec<u8> = self.digits(radix).collect();
             for &digit in digits.iter().rev() {
                 format_digit(digit, &mut output)?;
             }
-        }
 
-        f.pad(&output)
+            f.pad_integral(
+                self.sign != Sign::Negative,
+                if self.sign == Sign::Negative { "-" } else { "" },
+                &output,
+            )
+        }
     }
 
     fn abs_cmp(&self, other: &Self) -> Option<Ordering> {

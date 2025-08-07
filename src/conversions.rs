@@ -81,7 +81,7 @@ macro_rules! impl_try_into_uint {
                     return Err(BigIntError::NegativeConversion);
                 }
 
-                if <$t>::BITS as usize > self.bits() {
+                if self.bits() > <$t>::BITS as usize {
                     Err(BigIntError::TooLarge)
                 } else {
                     Ok(*self.chunks.get(0).unwrap_or(&0) as $t)

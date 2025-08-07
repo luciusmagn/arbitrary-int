@@ -6,6 +6,7 @@ pub enum BigIntError {
     NaN,
     TooLarge,
     NegativeConversion,
+    ParseError(String),
 }
 
 impl Error for BigIntError {}
@@ -17,6 +18,9 @@ impl Display for BigIntError {
             BigIntError::TooLarge => write!(f, "Too large"),
             BigIntError::NegativeConversion => {
                 write!(f, "Cannot convert negative number into unsigned")
+            }
+            BigIntError::ParseError(msg) => {
+                write!(f, "Parse error: {msg}")
             }
         }
     }

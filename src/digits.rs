@@ -9,7 +9,7 @@ pub struct Digits {
 impl Digits {
     pub(crate) fn new(value: &BigInt, radix: u32) -> Self {
         Self {
-            value: value.clone(),
+            value: value.abs(),
             radix,
             done: value.sign == Sign::Zero,
         }
