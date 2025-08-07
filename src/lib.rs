@@ -61,12 +61,6 @@ macro_rules! impl_partial_eq_int {
 
 impl_partial_eq_int!(i8, i16, i32, i64, i128, u8, u16, u32, u64, u128);
 
-impl PartialEq<&str> for BigInt {
-    fn eq(&self, _other: &&str) -> bool {
-        todo!()
-    }
-}
-
 impl Neg for BigInt {
     type Output = Self;
     fn neg(self) -> Self::Output {
@@ -89,12 +83,6 @@ macro_rules! impl_partial_ord_int {
 }
 
 impl_partial_ord_int!(i8, i16, i32, i64, i128, u8, u16, u32, u64, u128);
-
-impl PartialOrd<&str> for BigInt {
-    fn partial_cmp(&self, _other: &&str) -> Option<Ordering> {
-        todo!()
-    }
-}
 
 macro_rules! impl_arith_ops {
     ($($trait:ident, $method:ident, $assign_trait:ident, $assign_method:ident),*) => {
