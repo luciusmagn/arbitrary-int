@@ -48,7 +48,23 @@ macro_rules! impl_try_into_int {
         $(impl TryInto<$t> for BigInt {
             type Error = BigIntError;
             fn try_into(self) -> Result<$t, Self::Error> {
-                todo!()
+                if self.sign == Sign::Zero {
+                    return Ok(0);
+                }
+
+                // we need to reserve one bit for the sign lol
+                let max_bits = <$t>::BITS as usize - 1;
+                if self.bits() > max_bits {
+                    return Err(BigIntError::TooLarge);
+                }
+
+                let value = self.chunks.get(0).copied().unwrap_or(0) as $t;
+
+                Ok(match self.sign {
+                    Sign::Positive => value,
+                    Sign::Negative => -value,
+                    Sign::Zero => unreachable!(),
+                })
             }
         })*
     };
