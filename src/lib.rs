@@ -14,6 +14,7 @@ pub mod digits;
 use digits::Digits;
 
 mod arithmetic;
+mod bitwise;
 mod comparisons;
 mod conversions;
 mod format;
