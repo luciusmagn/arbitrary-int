@@ -1,6 +1,6 @@
 use std::ops::*;
 
-use crate::{impl_assign_op, BigInt, Sign};
+use crate::{BigInt, Sign, impl_assign_op};
 
 impl<T: Into<BigInt>> BitAnd<T> for BigInt {
     type Output = Self;
