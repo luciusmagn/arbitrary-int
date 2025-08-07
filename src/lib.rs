@@ -70,7 +70,30 @@ impl BigInt {
     }
 
     pub fn to_words(&self) -> String {
-        todo!()
+        const WORDS: [&str; 10] = [
+            "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        ];
+
+        if self.sign == Sign::Zero {
+            return "zero".to_string();
+        }
+
+        let prefix = if self.sign == Sign::Negative {
+            "minus "
+        } else {
+            ""
+        };
+
+        let digits = self
+            .digits(10)
+            .map(|d| WORDS[d as usize])
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        format!("{}{}", prefix, digits)
     }
 
     pub fn bits(&self) -> usize {
