@@ -14,7 +14,7 @@ impl<T: Into<BigInt>> Add<T> for BigInt {
             (_, Zero) => self,
             (Positive, Positive) | (Negative, Negative) => {
                 let mut result = self.add_abs(&other);
-                result.sign = self.sign; // Both same sign
+                result.sign = self.sign; // both same sign
                 result
             }
             (Positive, Negative) => self.sub_abs(&other),
@@ -78,7 +78,6 @@ impl<T: Into<BigInt>> Shl<T> for BigInt {
             return self >> (-shift);
         }
 
-        // Convert shift amount to usize (panic if too large)
         let shift_bits = shift.chunks[0] as usize;
         let chunk_shift = shift_bits / 128;
         let bit_shift = shift_bits % 128;
@@ -117,7 +116,6 @@ impl<T: Into<BigInt>> Shr<T> for BigInt {
             return self << (-shift);
         }
 
-        // Convert shift amount to usize
         let shift_bits = shift.chunks[0] as usize;
         let chunk_shift = shift_bits / 128;
         let bit_shift = shift_bits % 128;
@@ -226,11 +224,9 @@ impl BigInt {
         for i in 0..self.chunks.len() {
             let mut carry = 0u128;
             for j in 0..other.chunks.len() {
-                // Full 256-bit multiplication: a * b = (high << 128) + low
                 let a = self.chunks[i];
                 let b = other.chunks[j];
 
-                // Split into 64-bit halves for manual wide multiplication
                 let a_low = a as u64;
                 let a_high = (a >> 64) as u64;
                 let b_low = b as u64;
